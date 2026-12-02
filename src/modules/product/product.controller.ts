@@ -75,3 +75,12 @@ export const getNearbyBakeryProductsByCategory = asyncHandler(async (req: AuthRe
     const products = await ProductService.getNearbyBakeryProductsByCategory(Number(latitude), Number(longitude), String(categoryId));
     res.json({ success: true, data: products });
 });
+
+export const getNearbyProductsByBakeryID = asyncHandler(async (req: AuthRequest, res: Response) => {
+    const latitude = req.query.latitude ? req.query.latitude : undefined;
+    const longitude = req.query.longitude ? req.query.longitude : undefined;
+    const bakeryId = req.query.bakeryId ? req.query.bakeryId : undefined;
+
+    const products = await ProductService.getNearbyProductsByBakeryID(Number(latitude), Number(longitude), String(bakeryId));
+    res.json({ success: true, data: products });
+});

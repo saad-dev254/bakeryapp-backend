@@ -10,6 +10,7 @@ export interface IProduct extends Document {
     discountType?: string;
     status?: string;
     categoryId?: mongoose.Types.ObjectId;
+    adOnIds?: mongoose.Types.ObjectId[];
     createdAt: Date;
     updatedAt: Date;
 }
@@ -24,6 +25,12 @@ const productsSchema: Schema = new mongoose.Schema({
     discountType: { type: String },
     status: { type: String, required: true },
     categoryId: { type: Schema.Types.ObjectId, required: true, ref: "Category" },
+    adOnIds: [
+        {
+            type: Schema.Types.ObjectId,
+            ref: "AdOn",
+        },
+    ],
     createdAt: { type: Date, default: Date },
     updatedAt: { type: Date, default: Date },
 });

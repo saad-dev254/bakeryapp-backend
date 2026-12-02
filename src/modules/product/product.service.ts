@@ -2,6 +2,9 @@ import { HttpError } from "../../utils/httpError";
 import Products from "./product.model";
 import Vendors from "../vendor/vendor.model";
 import Settings from "../settings/settings.model";
+import mongoose from "mongoose";
+
+const ADD_ON_SELECT = "adOnName adOnPrice";
 
 // Global helper to filter vendors within a certain KM radius, with approval check
 async function getVendorsWithinRadius(latitude: number, longitude: number) {
@@ -61,6 +64,7 @@ dto: {
   discountAmount?: string;
   discountType?: string;
   categoryId?: any;
+  adOnIds?: string[];
 }) {
   const product = await Products.create({
     vendorId: vendorId,
@@ -71,8 +75,11 @@ dto: {
     discountAmount: dto.discountAmount,
     discountType: dto.discountType,
     categoryId: dto.categoryId,
+    adOnIds: dto.adOnIds,
     status: dto.status,
   });
+
+  await product.populate("adOnIds", ADD_ON_SELECT);
 
   // Get vendor detail for bakeryDetail object
   const vendorDetail = await Vendors.findOne({ vendorId }).populate("vendorId");
@@ -93,6 +100,7 @@ dto: {
   discountAmount?: string;
   discountType?: string;
   categoryId?: any;
+  adOnIds?: string[];
 }) {
   const product = await Products.findById(id);
   if (!product) throw new HttpError(404, "Product not found");
@@ -104,9 +112,15 @@ dto: {
   if (dto.discountAmount) product.discountAmount = dto.discountAmount;
   if (dto.discountType) product.discountType = dto.discountType;
   if (dto.categoryId) product.categoryId = dto.categoryId;
+  if (dto.adOnIds) {
+    product.adOnIds = dto.adOnIds.map(
+      (adOnId) => new mongoose.Types.ObjectId(adOnId)
+    );
+  }
   if (dto.status) product.status = dto.status;
 
   await product.save();
+  await product.populate("adOnIds", ADD_ON_SELECT);
 
   // Get vendor detail for bakeryDetail
   const vendorDetail = await Vendors.findOne({ vendorId: product.vendorId }).populate("vendorId");
@@ -121,14 +135,16 @@ export async function getAllProducts(vendorId: string) {
 
   if (vendorId) {
     products = await Products.find({ vendorId })
-      .populate("categoryId", "categoryName");
+      .populate("categoryId", "categoryName")
+      .populate("adOnIds", ADD_ON_SELECT);
 
     // Fetch and sanitize vendor detail once for all products if vendorId passed
     const vendor = await Vendors.findOne({ vendorId }).populate("vendorId");
     bakeryDetail = vendor ? sanitizeBakeryDetail(vendor) : null;
   } else {
     products = await Products.find()
-      .populate("categoryId", "categoryName");
+      .populate("categoryId", "categoryName")
+      .populate("adOnIds", ADD_ON_SELECT);
   }
 
   if (!products || products.length === 0)
@@ -149,10 +165,9 @@ export async function getAllProducts(vendorId: string) {
 }
 
 export async function getSingleProduct(id: string) {
-  const product = await Products.findById(id).populate(
-    "categoryId",
-    "categoryName"
-  );
+  const product = await Products.findById(id)
+    .populate("categoryId", "categoryName")
+    .populate("adOnIds", ADD_ON_SELECT);
   if (!product) throw new HttpError(404, "Product not found");
 
   // Get vendor detail for bakeryDetail
@@ -190,7 +205,10 @@ export async function getNearbyBakeryProducts(latitude: number, longitude: numbe
   }
 
   // Fetch all products for found vendor IDs
-  const products = await Products.find({ vendorId: { $in: vendorIds } }).populate("categoryId", "categoryName");
+  const products = await Products.find({ vendorId: { $in: vendorIds } })
+    .populate("categoryId", "categoryName")
+    .populate("adOnIds", ADD_ON_SELECT);
+
   console.log("products =====> ", products);
 
   // Organize products into home and shop bakeryTypes
@@ -296,7 +314,9 @@ export async function getNearbyBakeryProductsByCategory(
   const products = await Products.find({
     vendorId: { $in: vendorIds },
     categoryId: categoryId
-  }).populate("categoryId", "categoryName");
+  })
+  .populate("categoryId", "categoryName")
+  .populate("adOnIds", ADD_ON_SELECT);
 
   return await Promise.all(
     products.map(async (product: any) => {
@@ -314,6 +334,97 @@ export async function getNearbyBakeryProductsByCategory(
   );
 }
 
+// Find products for bakeries within a provided km radius of provided user lat/lng and category ID
+export async function getNearbyProductsByBakeryID(
+  latitude: number,
+  longitude: number,
+  bakeryId: string
+) {
+  if (!bakeryId) {
+    throw new HttpError(400, "Bakery Id is required");
+  }
+
+  // Get vendors within radius
+  const vendorsWithinRadius = await getVendorsWithinRadius(
+    latitude,
+    longitude
+  );
+
+  if (!vendorsWithinRadius || vendorsWithinRadius.length === 0) {
+    throw new HttpError(404, "No bakery available in your location");
+  }
+
+  const vendorIds = vendorsWithinRadius
+    .map((v: any) =>
+      v.vendorId ? v.vendorId.toString() : ""
+    )
+    .filter(Boolean);
+
+  if (!vendorIds.includes(bakeryId.toString())) {
+    throw new HttpError(404, "Bakery not available in your location");
+  }
+
+  // Fetch products of selected bakery
+  const products = await Products.find({
+    bakeryId: bakeryId,
+    vendorId: { $in: vendorIds },
+  }).populate("categoryId", "categoryName categoryImage")
+  .populate("adOnIds", ADD_ON_SELECT);
+
+  if (products.length === 0) {
+    throw new HttpError(404, "No products available for this bakery");
+  }
+
+  // Group products by category
+  const groupedCategories = new Map<string, any>();
+
+  products.forEach((product: any) => {
+    const category = product.categoryId;
+
+    if (!category) return;
+
+    const categoryID = category._id.toString();
+
+    if (!groupedCategories.has(categoryID)) {
+      groupedCategories.set(categoryID, {
+        id: groupedCategories.size + 1,
+        categoryName: category.categoryName,
+        categoryID: categoryID,
+        categoryImage: category.categoryImage || null,
+        products: [],
+      });
+    }
+
+    const productData = {
+      id: product._id.toString(),
+      vendorId: product.vendorId.toString(),
+      productName: product.productName,
+      productImage: product.productImage,
+      productDescription: product.productDescription,
+      productPrice: product.productPrice,
+      discountAmount: product.discountAmount,
+      discountType: product.discountType,
+      status: product.status,
+      categoryId: categoryID,
+      category: {
+        id: categoryID,
+        categoryName: category.categoryName,
+      },
+      adOns: Array.isArray(product.adOnIds)
+        ? product.adOnIds.map((adOn: any) => ({
+            id: String(adOn._id),
+            adOnName: adOn.adOnName,
+            adOnPrice: adOn.adOnPrice,
+          }))
+        : [],
+    };
+
+    groupedCategories.get(categoryID).products.push(productData);
+  });
+
+  return Array.from(groupedCategories.values());
+}
+
 // Accept bakeryDetail as argument and attach to return object
 function sanitizeProduct(product: any, bakeryDetail?: any) {
   const category =
@@ -323,6 +434,16 @@ function sanitizeProduct(product: any, bakeryDetail?: any) {
           categoryName: product.categoryId.categoryName,
         }
       : null;
+
+  const adOns = Array.isArray(product.adOnIds)
+    ? product.adOnIds
+        .filter((adOn: any) => adOn && typeof adOn === "object")
+        .map((adOn: any) => ({
+          id: String(adOn._id),
+          adOnName: adOn.adOnName,
+          adOnPrice: adOn.adOnPrice,
+        }))
+    : [];
 
   return {
     id: String(product._id),
@@ -339,6 +460,7 @@ function sanitizeProduct(product: any, bakeryDetail?: any) {
         ? String(product.categoryId._id)
         : String(product.categoryId),
     category,
+    adOns,
     bakeryDetail: bakeryDetail || null,
   };
 }
