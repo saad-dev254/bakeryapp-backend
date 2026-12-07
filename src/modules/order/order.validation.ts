@@ -36,7 +36,7 @@ export const createOrderSchema = z.object({
     deliveryAddress: z.string().min(2),
     deliveryLatitude: z.coerce.number(),
     deliveryLongitude: z.coerce.number(),
-    orderInstructions: z.string().min(2),
+    orderInstructions: z.string().optional(),
     subTotalAmount: z.string().min(2),
     deliveryCharges: z.string().min(2),
     discountAmount: z.string().optional(),
@@ -65,11 +65,11 @@ export const createOrderSchema = z.object({
     deliveryTime: z.string().min(2),
 
     // rider keys
-    riderId:  z.string().min(2),
-    riderName: z.string().min(2),
-    riderEmail: z.string().min(2),
-    riderPhoneNumber: z.string().min(2),
-    riderImage: z.string().min(2),
+    riderId:  z.string().optional(),
+    riderName: z.string().optional(),
+    riderEmail: z.string().optional(),
+    riderPhoneNumber: z.string().optional(),
+    riderImage: z.string().optional(),
 });
 
 export const updateOrderSchema = z.object({

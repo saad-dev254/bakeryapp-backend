@@ -51,18 +51,18 @@ dto: {
   deliveryTime: string,
 
   // rider keys
-  riderId: string,
-  riderName: string,
-  riderEmail: string,
-  riderPhoneNumber: string,
-  riderImage: string,
+  riderId?: string,
+  riderName?: string,
+  riderEmail?: string,
+  riderPhoneNumber?: string,
+  riderImage?: string,
 
   // order keys
   orderStatus: string,
   deliveryAddress: string,
   deliveryLatitude: number,
   deliveryLongitude: number,
-  orderInstructions: string,
+  orderInstructions?: string,
   subTotalAmount: string,
   deliveryCharges: string,
   discountAmount?: string,
