@@ -134,7 +134,7 @@ const orderSchema: Schema = new mongoose.Schema({
     deliveryTime: { type: String, required: true },
 
     // rider keys
-    riderId: { type: Schema.Types.ObjectId, ref: "Riders" },
+    riderId: { type: Schema.Types.ObjectId, ref: "Riders", default: null },
     riderName: { type: String },
     riderEmail: { type: String },
     riderPhoneNumber: { type: String },
@@ -146,7 +146,7 @@ const orderSchema: Schema = new mongoose.Schema({
     deliveryAddress: { type: String, required: true },
     deliveryLatitude: { type: Number, required: true },
     deliveryLongitude: { type: Number, required: true },
-    orderInstructions: { type: String, required: true },
+    orderInstructions: { type: String },
     subTotalAmount: { type: String, required: true },
     deliveryCharges: { type: String, required: true },
     discountAmount: { type: String, required: true },
