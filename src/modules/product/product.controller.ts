@@ -12,7 +12,7 @@ export const createProduct = asyncHandler(async (req: AuthRequest, res: Response
     const { vendorId } = req.body;
     const dto = createProductSchema.parse(req.body);
     const product = await ProductService.createProduct(vendorId, dto);
-    res.status(201).json({ success: true, message: `Product created`, data: product });
+    res.status(201).json({ success: true, message: "Product created", data: product });
 });
 
 export const updateProduct = asyncHandler(async (req: AuthRequest, res: Response) => {

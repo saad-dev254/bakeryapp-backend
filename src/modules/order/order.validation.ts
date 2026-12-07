@@ -41,6 +41,7 @@ export const createOrderSchema = z.object({
     deliveryCharges: z.string().min(2),
     discountAmount: z.string().optional(),
     totalAmount: z.string().min(2),
+    paymentMethod: z.string().min(2),
     bookingDate: z.string().min(2),
     bookingTime: z.string().min(2),
 

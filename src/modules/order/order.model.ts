@@ -67,6 +67,7 @@ export interface IOrder extends Document {
     totalAmount?: string;
     bookingDate?: string;
     bookingTime?: string;
+    paymentMethod?: string;
 
     // products
     products?: IOrderProduct[];
@@ -150,7 +151,7 @@ const orderSchema: Schema = new mongoose.Schema({
     deliveryCharges: { type: String, required: true },
     discountAmount: { type: String, required: true },
     totalAmount: { type: String, required: true },
-
+    paymentMethod: { type: String, required: true },
     bookingDate: { type: String },
     bookingTime: { type: String },
 

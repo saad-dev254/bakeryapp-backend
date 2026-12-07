@@ -67,6 +67,7 @@ dto: {
   deliveryCharges: string,
   discountAmount?: string,
   totalAmount: string,
+  paymentMethod?: string;
   bookingDate: string,
   bookingTime: string,
 
@@ -96,6 +97,7 @@ dto: {
     deliveryCharges: dto.deliveryCharges,
     discountAmount: dto.discountAmount,
     totalAmount: dto.totalAmount,
+    paymentMethod: dto.paymentMethod,
     bookingDate: dto.bookingDate,
     bookingTime: dto.bookingTime,
 
@@ -316,6 +318,7 @@ function sanitizeOrder(order: any) {
     deliveryCharges: order.deliveryCharges,
     discountAmount: order.discountAmount,
     totalAmount: order.totalAmount,
+    paymentMethod: order.paymentMethod,
     bookingDate: order.bookingDate,
     bookingTime: order.bookingTime,
 
